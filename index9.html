@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="UTF-8">
+		<title></title>
+		<style type="text/css">
+			#myCanvas{ border: 1px dashed red; }
+		</style>
+	</head>
+	<body>
+		<canvas id="myCanvas" width="300" height="300">
+			对不起您的浏览器不支持canvas！！
+		</canvas>
+	</body>
+	<script>
+			let urlObj = {
+				background:"img/background.png",
+				herofly:'img/herofly.png',
+				bullet:'img/bullet.png',
+				enemy1:'img/enemy1.png',
+				enemy2:'img/enemy2.png',
+				enemy3:'img/enemy3.png'
+			}
+			let imgLength = 0;
+			for(let i in urlObj){
+				imgLength++;
+			}
+			let loadImgObj = {};
+			let num = 0;
+			for(let i in urlObj){
+				let newImg = new Image();
+				newImg.src = urlObj[i];
+				newImg.onload = function(){
+					num++;
+					loadImgObj[i] = newImg;
+					if(num==imgLength){
+						main(loadImgObj);
+					}
+				}
+			}
+			function main(loadImgObj){
+				let canvas = document.getElementById("myCanvas");
+				let context = canvas.getContext("2d");
+				canvas.width = loadImgObj.background.width;
+				canvas.height = loadImgObj.background.height;
+				class Hero{
+					constructor(obj,x,y){
+						this.obj = obj; 
+						this.w = obj.width/5; 
+						this.h = obj.height; 
+						this.x = (canvas.width/2-this.w/2);
+						this.y = (canvas.height-this.h);
+						this.direction = "none";
+						this.speed = 4; 
+						this.blood = 10; //定义英雄机的血量
+						this.index = 0; //定义一个值来空值英雄机裁剪的x坐标位置
+						this.num = 0; //取余来控制动画执行速度
+						this.isDead = false; //定义一个布尔值来判断游戏是否结束，如果游戏结束停止动画
+					}
+					draw(){
+						this.num++;
+						//当英雄机血量小于0的时候开始执行爆炸动画；
+						if(this.blood<0){
+							if(this.num%10==0){
+								this.index++;
+							}
+						}
+						//如果英雄机动画执行完成后，将isDead属性设置为true
+						if(this.index>5){
+							this.isDead = true;
+						}
+						context.drawImage(this.obj,this.index*this.w,0,this.w,this.h,this.x,this.y,this.w,this.h);
+					}
+					move(){
+						switch(this.direction){
+							case 'left':
+								this.x -= this.speed;
+								if(this.x<0){
+									this.x = 0; 
+								}
+								break;
+							case 'up':
+								this.y -= this.speed;
+								if(this.y<0){
+									this.y = 0;
+								}
+								break;
+							case 'down':
+								this.y += this.speed;
+								if(this.y>canvas.height-this.h){
+									this.y = canvas.height-this.h;
+								}
+								break;
+							case 'right':
+								this.x += this.speed;
+								if(this.x>canvas.width-this.w){
+									this.x = canvas.width-this.w;
+								}
+								break;
+						}
+					}
+				}
+				class Bullet{
+					constructor(obj,x,y,speed){
+						this.obj = obj;
+						this.x = x;
+						this.y = y;
+						this.w = obj.width;
+						this.h = obj.height;
+						this.speed = speed;
+						this.power = 1; //定义子弹的威力
+					}
+					draw(){
+						context.drawImage(this.obj,this.x,this.y,this.w,this.h);
+					}
+					move(){
+						this.y -= this.speed;
+					}
+					isClean(){
+						if(this.y<0){
+							return true;
+						}else{
+							return false;
+						}
+					}
+				}
+				
+				class Enemy{
+					constructor(){
+						let chioseEnemyNum = this.randNum(1,11);
+						if(chioseEnemyNum<=5){
+							this.obj = loadImgObj.enemy1;
+							this.w = this.obj.width/5  
+							this.speed = 3; 
+							this.blood = 1; //定义小敌机血量为1
+							this.power = 1; //定义小飞机杀伤力为1
+						}else if(chioseEnemyNum>5 && chioseEnemyNum<=8){
+							this.obj = loadImgObj.enemy2;
+							this.w = this.obj.width/6;
+							this.speed = 2;
+							this.blood = 2;//定义中等敌机血量为2
+							this.power = 2;//定义中等敌机血量为2
+						}else{
+							this.obj = loadImgObj.enemy3;
+							this.w = this.obj.width/10;
+							this.speed = 1;
+							this.blood = 3; //定义大敌机血量为3
+							this.power = 3; //定义大敌机血量为3
+						}
+						this.index = 0; //定义一个数值来控制敌机爆炸时候裁剪图的x坐标
+						this.num = 0; //同样定义一个数字来取余控制飞机爆炸的速度
+						this.h = this.obj.height;
+						this.x = this.randNum(0,canvas.width-this.w);
+						this.y = -this.h;
+					}
+					draw(){
+						this.num++;
+						//判断血量是否为空
+						if(this.blood<0){
+							if(this.num%5==0){
+								this.index++;
+							}
+						}
+						//清空已经爆炸完毕的敌机
+						if(this.index>this.obj.width/this.w){
+							this.y = canvas.height+10;  //这里改变敌机坐标大于canvas画布高度会被isClean检测到然后清空
+						}
+						context.drawImage(this.obj,this.index*this.w,0,this.w,this.h,this.x,this.y,this.w,this.h);
+					}
+					move(){
+						this.y += this.speed;
+					}
+					isClean(){
+						if(this.y>canvas.height){
+							return true;
+						}else{
+							return false;
+						}
+					}
+					randNum(min,max){
+						return parseInt(Math.random()*(max-min)+min); 
+					}
+				}
+				
+				var speed = 1;
+				var y = 0;
+				var arr = [];
+				var newHero = new Hero(loadImgObj.herofly,0,0);
+				var num = 0;
+				var EnemyArr = [];
+				function animate(){
+					num++
+					context.clearRect(0,0,canvas.width,canvas.height);
+					if(num%20==0){
+						var newBullet = new Bullet(loadImgObj.bullet,(newHero.x+newHero.w/2-loadImgObj.bullet.width/2),(newHero.y-loadImgObj.bullet.height),2);
+						arr.push(newBullet);
+						var newEnemy = new Enemy();
+						EnemyArr.push(newEnemy);
+					}
+					y += speed;
+					context.drawImage(loadImgObj.background,0,y);
+					context.drawImage(loadImgObj.background,0,-canvas.height+y);
+					if(y>loadImgObj.background.height){
+						y = 0;
+					}
+					newHero.draw();
+					newHero.move();
+					for(let i=0;i<EnemyArr.length;i++){
+						EnemyArr[i].draw();
+						EnemyArr[i].move();
+						if(EnemyArr[i].isClean()){
+							EnemyArr.splice(i,1);
+						}
+					}
+					
+					for(let i=0;i<arr.length;i++){
+						arr[i].draw();
+						arr[i].move();
+						if(arr[i].isClean()){
+							arr.splice(i,1);
+						}
+					}
+					//检测子弹和敌机碰撞
+					for(let i=0;i<EnemyArr.length;i++){
+						for(let j=0;j<arr.length;j++){
+							if(isCrash(EnemyArr[i],arr[j])){
+								//这里证明有子弹和任何一个敌机碰撞上了
+								arr[j].y = -1000; //当碰撞上的时候把子弹y坐标设置小于0就会自动被清空掉；并且保证子弹不会穿过敌机;但是需要注意的是，因为敌机随机生成的位置也是canvas外面所以确保子弹y坐标一定要移动到飞机生成之外
+								//根据子弹的威力来改变敌机的血量
+								EnemyArr[i].blood -= arr[j].power;
+							}
+						}
+					}
+					//检测敌机和英雄机的碰撞
+					for(let i=0;i<EnemyArr.length;i++){
+						if(isCrash(newHero,EnemyArr[i])){
+							//通过敌机的威力来减少飞机的血量
+							newHero.blood -= EnemyArr[i].power;
+						}
+					}
+					
+					//如果英雄机没有死亡，就执行动画函数,否则停止循环
+					if(!newHero.isDead){
+						window.requestAnimationFrame(animate);
+					}else{
+						//当英雄机血量及动画效果执行完成后停止动画并且显示游戏结束的提示；
+						context.font = "40px 黑体";//canvas设置文字大小及样式
+						context.textAlign = "center"; //设置文本左右基准为中间
+						context.fillText("游戏结束！",canvas.width/2,canvas.height/2-20);//在画布上绘制文字
+					}
+				}
+				animate();
+				//碰撞检测函数
+				function isCrash(Rect1,Rect2){
+					//如果两个方块同时满足一下条件时候，就证明两个方块碰撞上了
+					if((Rect1.x+Rect1.w)>Rect2.x && (Rect1.x<(Rect2.x+Rect2.w)) && (Rect1.y+Rect1.h)>Rect2.y && (Rect1.y<(Rect2.y+Rect2.h))){
+						return true;
+					}else{
+						return false; //这边是未碰撞上
+					}
+				}
+				
+				
+				
+			document.onkeydown = function(e){ 
+				var event = e || window.event;
+				var keyCodeNumber = event.keyCode;
+				switch(keyCodeNumber){
+					case 37:
+						newHero.direction = "left";
+						break;
+					case 38:
+						newHero.direction = "up";
+						break;
+					case 39:
+						newHero.direction = "right";
+						break;
+					case 40:
+						newHero.direction = "down";
+						break;
+				}
+			}
+			document.onkeyup = function(e){ 
+				var event = e || window.event;
+				var keyCodeNumber = event.keyCode;
+				switch(keyCodeNumber){
+					case 37:
+						newHero.direction = "none";
+						break;
+					case 38:
+						newHero.direction = "none";
+						break;
+					case 39:
+						newHero.direction = "none";
+						break;
+					case 40:
+						newHero.direction = "none";
+						break;
+				}
+			}
+		}
+	</script>
+</html>
